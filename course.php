@@ -1,6 +1,8 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
 exiger_connexion();
+$u = utilisateur_courant();
+$estAdmin = ($u['role'] ?? '') === 'admin';
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -14,6 +16,9 @@ exiger_connexion();
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/progress.css">
     <link rel="stylesheet" href="css/cours.css">
+    <script>
+        window.EST_ADMIN = <?= $estAdmin ? 'true' : 'false' ?>;
+    </script>
     <script src="js/menu.js" defer></script>
     <script src="api/cours_js.php" defer></script>
     <script src="js/api.js" defer></script>
@@ -26,11 +31,13 @@ exiger_connexion();
         <!-- sidebar qui contient progression du cours et les modules avec leurs barre de progression -->
         <aside class="sidebar" id="sidebar">
             <h2>Contenu du cours</h2>
+            <?php if (!$estAdmin): ?>
             <div class="overall-progress">
                 <p>Progression du cours</p>
                 <progress id="courseProgress" value="0" max="100"></progress>
                 <p id="courseProgressText">0 % terminé</p>
             </div>
+            <?php endif; ?>
             <div id="moduleList"></div>
         </aside>
         <!--contenu du cours qui contient toolbar avec les boutons de preference ele contenu du cours -->

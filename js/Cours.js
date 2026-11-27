@@ -15,6 +15,7 @@ const fullscreenBtn = document.getElementById("fullscreenBtn");
 let lecteursVideo = [];
 let intervalVideo = null;
 
+// Récupérer un cours depuis le catalogue
 const CORRESPONDANCE_COURS = {};
 (window.CATALOGUE || []).forEach(function (c) {
     CORRESPONDANCE_COURS[c.id] = c.cle;
@@ -34,6 +35,7 @@ let positionsVideos = {};
 let contenuCours = [];
 let positionActuelle = 0;
 
+// Transformer l'arbre imbriqué PHP en tableau linéaire
 function preparerCours() {
     contenuCours = [];
     cours.modules.forEach(function (module) {
@@ -63,6 +65,7 @@ function preparerCours() {
 }
 
 function sauvegarderPosition() {
+    if (window.EST_ADMIN) return;
     apiPost("api/progression.php", {
         action: "position",
         cours: identifiantCours,
@@ -72,6 +75,7 @@ function sauvegarderPosition() {
 
 function sauvegarderPositionVideo(idVideo, position) {
     positionsVideos[idVideo] = position;
+    if (window.EST_ADMIN) return;
     apiPost("api/progression.php", {
         action: "video",
         cours: identifiantCours,
@@ -184,7 +188,7 @@ function demarrerActualisationVideo() {
                     video.tempsActuel.textContent = formaterTemps(position);
                     video.duree.textContent = formaterTemps(duree);
 
-                    // Enregistre en BDD toutes les 5 secondes pendant la lecture
+                    // Enregistre en BDD toutes les 5 secondes pendant la lecture (étudiants uniquement)
                     if (
                         video.lecteur.getPlayerState() === YT.PlayerState.PLAYING &&
                         maintenant - video.dernierEnvoi >= 5000
@@ -238,6 +242,7 @@ function elementEstTermine(id) {
 }
 
 function terminerElement(id) {
+    if (window.EST_ADMIN) return;
     if (!elementEstTermine(id)) {
         progression.terminees.push(id);
         apiPost("api/progression.php", {
@@ -258,6 +263,7 @@ function calculerPourcentage(elements) {
 }
 
 function actualiserProgressionCours() {
+    if (window.EST_ADMIN || !courseProgress || !courseProgressText) return;
     const pourcentage = calculerPourcentage(contenuCours);
     courseProgress.value = pourcentage;
     courseProgressText.textContent = pourcentage + " % terminé";
@@ -273,29 +279,31 @@ function afficherModules() {
         titre.textContent = module.titre;
         blocModule.appendChild(titre);
 
-        const elementsModule = [];
-        module.parties.forEach(function (partie) {
-            elementsModule.push({ id: "partie-" + partie.id });
-        });
-        elementsModule.push({ id: "quiz-" + module.id });
+        if (!window.EST_ADMIN) {
+            const elementsModule = [];
+            module.parties.forEach(function (partie) {
+                elementsModule.push({ id: "partie-" + partie.id });
+            });
+            elementsModule.push({ id: "quiz-" + module.id });
 
-        const pourcentageModule = calculerPourcentage(elementsModule);
-        const ligneProgression = document.createElement("div");
-        ligneProgression.className = "module-progress-row";
+            const pourcentageModule = calculerPourcentage(elementsModule);
+            const ligneProgression = document.createElement("div");
+            ligneProgression.className = "module-progress-row";
 
-        const barreProgression = document.createElement("progress");
-        barreProgression.className = "module-progress";
-        barreProgression.max = 100;
-        barreProgression.value = pourcentageModule;
-        barreProgression.setAttribute("aria-label", "Progression du module");
+            const barreProgression = document.createElement("progress");
+            barreProgression.className = "module-progress";
+            barreProgression.max = 100;
+            barreProgression.value = pourcentageModule;
+            barreProgression.setAttribute("aria-label", "Progression du module");
 
-        const textePourcentage = document.createElement("span");
-        textePourcentage.className = "module-progress-percent";
-        textePourcentage.textContent = pourcentageModule + " %";
+            const textePourcentage = document.createElement("span");
+            textePourcentage.className = "module-progress-percent";
+            textePourcentage.textContent = pourcentageModule + " %";
 
-        ligneProgression.appendChild(barreProgression);
-        ligneProgression.appendChild(textePourcentage);
-        blocModule.appendChild(ligneProgression);
+            ligneProgression.appendChild(barreProgression);
+            ligneProgression.appendChild(textePourcentage);
+            blocModule.appendChild(ligneProgression);
+        }
 
         module.parties.forEach(function (partie) {
             const idElement = "partie-" + partie.id;
@@ -303,7 +311,7 @@ function afficherModules() {
             bouton.type = "button";
             bouton.className = "module-button";
 
-            const terminee = elementEstTermine(idElement);
+            const terminee = !window.EST_ADMIN && elementEstTermine(idElement);
             if (terminee) bouton.classList.add("completed");
 
             const indexElement = contenuCours.findIndex(function (element) {
@@ -332,7 +340,7 @@ function afficherModules() {
         boutonQuiz.type = "button";
         boutonQuiz.className = "module-button quiz-link";
         const idQuiz = "quiz-" + module.id;
-        const quizTermine = elementEstTermine(idQuiz);
+        const quizTermine = !window.EST_ADMIN && elementEstTermine(idQuiz);
         if (quizTermine) boutonQuiz.classList.add("completed");
 
         const indexQuiz = contenuCours.findIndex(function (element) {
@@ -367,7 +375,7 @@ function afficherModules() {
     const boutonFinal = document.createElement("button");
     boutonFinal.type = "button";
     boutonFinal.className = "module-button quiz-link";
-    const evaluationTerminee = elementEstTermine("quiz-final");
+    const evaluationTerminee = !window.EST_ADMIN && elementEstTermine("quiz-final");
     if (evaluationTerminee) boutonFinal.classList.add("completed");
 
     const indexFinal = contenuCours.findIndex(function (element) {
@@ -596,7 +604,7 @@ document.addEventListener("fullscreenchange", function () {
     }
 });
 
-// Démarrage : charger la progression depuis MySQL avant d'afficher le cours
+// Démarrage : charger la progression depuis MySQL avant d'afficher le cours (sauf en mode admin)
 if (!cours) {
     lessonInfo.textContent = "";
     lessonTitle.textContent = "Cours introuvable";
@@ -610,9 +618,13 @@ if (!cours) {
     lessonTitle.textContent = "Ce cours ne contient pas encore de modules.";
     prevBtn.disabled = true;
     nextBtn.disabled = true;
+} else if (window.EST_ADMIN) {
+    preparerCours();
+    afficherContenu();
+    afficherModules();
 } else {
     preparerCours();
-
+    // Récupérer la progression depuis le back-end
     apiGet("api/progression.php")
         .then(function (rep) {
             const etatCours = rep && rep.cours && rep.cours[identifiantCours];
