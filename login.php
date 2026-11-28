@@ -1,28 +1,35 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
-
+//verifie rsi l utilisateur est deja connecte w naamelou redirection selon role
 if ($u = utilisateur_courant()) {
     rediriger($u['role'] === 'admin' ? 'administration.php' : 'courses.php');
 }
 
 $erreur = null;
+//bech nconservi l adresse ili saisi si cnx echoue
 $email  = '';
+//ki yheb par exemple yodol ll lecon w houwa mouch connecte twalli l url login.php?redirect=lesson.php
 $cibleDemandee = $_GET['redirect'] ?? $_POST['redirect'] ?? null;
-
+//ken formulaire tbaath mtaa cnx
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    //verifier jeton ili maa requete
     csrf_verifier();
+    //nrecuperi l email w normalisih
     $email    = normaliser_email((string) ($_POST['email'] ?? ''));
+    //n effectue cnx
     $resultat = tenter_connexion($email, (string) ($_POST['mot_de_passe'] ?? ''));
-
+    //ken cnx mrigla 
     if ($resultat['ok']) {
+        //nhtou ili houwa user courant
         $u = utilisateur_courant(true);
-
+        //naamelou redirection hasb role ken fama cible houwa deja hab yod5lelha 9bla may connecti
         $destination = ($u && $u['role'] === 'admin')
             ? 'administration.php'
             : redirection_sure($cibleDemandee, 'courses.php');
 
         rediriger($destination);
     }
+    //n recuperi l erreur bech baad n affichiha fl formulaire
     $erreur = $resultat['erreur'];
 }
 ?>

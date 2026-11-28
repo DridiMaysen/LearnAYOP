@@ -3,23 +3,30 @@ require __DIR__ . '/includes/bootstrap.php';
 
 // Déjà connecté : on redirige selon son rôle
 if ($u = utilisateur_courant()) {
+    //ken admin ll administration sinon ll courses
     rediriger($u['role'] === 'admin' ? 'administration.php' : 'courses.php');
 }
-
+//ken kteb email w ela nom 8alet les erreurs nhthom houni bech baad nrecuperihom
 $erreurs = [];
+//initiallement el nom w email fer8in
 $nom = $email = '';
+//ken baathna post 
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    //verifier el jrton ili b3athtou fil requete houwa nafsou ili msajal fl session
     csrf_verifier();
+    //recuperer les valeurs des champs
     $nom   = (string) ($_POST['nom'] ?? '');
     $email = (string) ($_POST['email'] ?? '');
-
+    //n3ayet ll fonction mt3 inscription w n3adilha nom email password w confirmation w hia trajaali tableau kima haka par exemple $resultat = [
+   // 'ok' => true,'erreurs' => []];
     $resultat = inscrire_utilisateur(
         $nom,
         $email,
         (string) ($_POST['mot_de_passe'] ?? ''),
         (string) ($_POST['confirmation'] ?? '')
     );
+    //ken resultat ok est true saret insription y redirgina l courses sinon yaabi erreurs heki ili declaritha ml loul bech yaafichili l erreur
     if ($resultat['ok']) {
         rediriger('courses.php');
     }
