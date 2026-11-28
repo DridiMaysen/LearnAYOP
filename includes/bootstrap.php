@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
-
+/**
+ * Au lieu de répéter dans chaque page PHP la configuration de la base de données,
+ *  les fonctions utilitaires, la session, 
+ * la protection CSRF et les réglages de sécurité, 
+ * on regroupe tout dans un seul fichier
+ */
 /**
  * À inclure TOUT EN HAUT de chaque page PHP, avant le moindre affichage :
  *   <?php require __DIR__ . '/includes/bootstrap.php'; ?>
